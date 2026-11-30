@@ -1,5 +1,7 @@
 import copy
+import re
 from collections import OrderedDict
+from xml.etree.ElementTree import ParseError
 
 import xmlschema
 from testsuite.validate_sch import validate_schematron
@@ -7,6 +9,50 @@ from testsuite.validate_sch import validate_schematron
 from bsyncviewer.lib.timeout import ThreadingTimeout, TimeoutException
 from bsyncviewer.models.schema import Schema
 from bsyncviewer.models.use_case import UseCase
+
+# expat appends ": line X, column Y" (0-based column) to its messages
+_POSITION_SUFFIX = re.compile(r":\s*line \d+, column \d+\s*$")
+
+
+class MalformedXMLError(Exception):
+    """The file is not well-formed XML, so it cannot be validated against a schema."""
+
+    def __init__(self, reason, line=None, column=None):
+        self.reason = reason
+        self.line = line
+        self.column = column
+        super().__init__(self.message)
+
+    @classmethod
+    def from_parse_error(cls, err):
+        """
+        Build from an xmlschema XMLResourceParseError (or an ElementTree ParseError).
+        xmlschema wraps the ElementTree error, which holds the position.
+        """
+        source = err.__cause__ if isinstance(err.__cause__, ParseError) else err
+        reason = _POSITION_SUFFIX.sub("", str(source)).strip()
+        line = column = None
+        position = getattr(source, "position", None)
+        if position:
+            line, column = position[0], position[1] + 1  # report 1-based columns
+        return cls(reason or "invalid XML syntax", line, column)
+
+    @property
+    def location(self):
+        if self.line is None:
+            return ""
+        if self.column is None:
+            return f"line {self.line}"
+        return f"line {self.line}, column {self.column}"
+
+    @property
+    def message(self):
+        location = f" ({self.location})" if self.location else ""
+        return (
+            f"The file is not well-formed XML, so it could not be validated. "
+            f"Parser error: {self.reason}{location}. "
+            f"Check the file with an XML validator and fix the syntax error first."
+        )
 
 
 class ValidationWorkflow(object):
@@ -45,7 +91,11 @@ class ValidationWorkflow(object):
                 self.schema.schema_file.path, validation="lax"
             )
             # print("SCHEMA PATH: {}".format(self.schema.schema_file.path))
-            resp["valid"] = my_schema.is_valid(self.filepath)
+            try:
+                # first parse of the file: fails here if it isn't well-formed XML
+                resp["valid"] = my_schema.is_valid(self.filepath)
+            except ParseError as err:  # includes xmlschema's XMLResourceParseError
+                raise MalformedXMLError.from_parse_error(err) from err
             resp["schema_version"] = self.schema.version
 
             # timeout "to_dict()" after 5 mins and use the less good method of getting errors

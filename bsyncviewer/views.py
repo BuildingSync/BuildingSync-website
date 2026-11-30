@@ -2,7 +2,6 @@ import contextlib
 import json
 import os
 import pathlib
-import subprocess
 import tempfile
 import zipfile
 from typing import Dict, List
@@ -27,14 +26,14 @@ from django.http import (
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
-from rest_framework import views
+from rest_framework import status, views
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from bsyncviewer import forms
 from bsyncviewer.lib.documentation_generator.generate_docs import get_docs_path
 from bsyncviewer.lib.tree_viewer import get_schema_jstree_data
-from bsyncviewer.lib.validator.workflow import ValidationWorkflow
+from bsyncviewer.lib.validator.workflow import MalformedXMLError, ValidationWorkflow
 
 from .models.attribute_enumeration_class import AttributeEnumerationClass
 from .models.bedes_models import (
@@ -149,7 +148,25 @@ class ValidatorApi(views.APIView):
                     for the_file in filenames:
                         fp = dirname + "/" + the_file["old"]
                         wf = ValidationWorkflow(the_file["old"], fp, version)
-                        val_res = wf.validate_all()
+                        try:
+                            val_res = wf.validate_all()
+                        except MalformedXMLError as err:
+                            # report it per file, like a schema error, so the
+                            # other files in the zip are still validated
+                            val_res = {
+                                "schema": {
+                                    "valid": False,
+                                    "well_formed": False,
+                                    "schema_version": version,
+                                    "errors": [
+                                        {
+                                            "path": "",
+                                            "message": err.message,
+                                            "warning": None,
+                                        }
+                                    ],
+                                }
+                            }
 
                         if val_res["schema"]["valid"] is False:
                             all_valid = False
@@ -182,20 +199,25 @@ class ValidatorApi(views.APIView):
                     "success": True,
                 }
             )
+        except MalformedXMLError as err:
+            return Response(
+                {
+                    "success": False,
+                    "error": err.message,
+                    "error_type": "malformed_xml",
+                    "line": err.line,
+                    "column": err.column,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except BaseException:
             return Response({"success": False, "error": "error processing XML file"})
 
 
 def index(request):
-    FILE_DIR = os.path.dirname(os.path.abspath(__file__))
-    try:
-        version = (
-            subprocess.check_output(["git", "describe", "--tags"], cwd=FILE_DIR)
-            .decode("utf-8")
-            .strip()
-        )
-    except Exception:
-        version = "?"
+    # The version comes from app_version.txt (read into settings.APP_VERSION), which is
+    # bumped at each release. `git describe` can't be used: .git isn't copied into the image.
+    version = getattr(settings, "APP_VERSION", "").strip() or "?"
 
     context = {"app_version": version}
     return render(request, "index.html", context)
@@ -381,7 +403,9 @@ def retrieve_additional_dictionary_data(request):
     # print('ELEMENT ID: {}'.format(element_id))
     if bedes_mappings.count() > 0:
         for item in bedes_mappings:
-            bedes_term = model_to_dict(BedesTerm.objects.get(pk=item.bedesTerm_id))
+            term = BedesTerm.objects.get(pk=item.bedesTerm_id)
+            bedes_term = model_to_dict(term)
+            bedes_term["link"] = term.link
             # print("BEDES TERM: {}".format(bedes_term))
             bedes_terms.append(bedes_term)
 
@@ -413,11 +437,11 @@ def retrieve_additional_dictionary_data(request):
             )
             if bedes_mappings.count() > 0:
                 # take first
-                bedes_enum = model_to_dict(
-                    BedesEnumeration.objects.get(
-                        pk=bedes_mappings[0].bedesEnumeration_id
-                    )
+                bedes_enum_obj = BedesEnumeration.objects.get(
+                    pk=bedes_mappings[0].bedesEnumeration_id
                 )
+                bedes_enum = model_to_dict(bedes_enum_obj)
+                bedes_enum["link"] = bedes_enum_obj.link
                 # print("BEDES ENUM: {}".format(bedes_enum))
                 enum_list["bedes_term"] = bedes_enum
             enums.append(enum_list)
@@ -602,9 +626,18 @@ def validator(request):
             raise Http404
 
         else:
-            with upload_stack:
-                workflow = ValidationWorkflow(f, filepath, version)
-                validation_results = workflow.validate_all()
+            try:
+                with upload_stack:
+                    workflow = ValidationWorkflow(f, filepath, version)
+                    validation_results = workflow.validate_all()
+            except MalformedXMLError as err:
+                # upload_stack has already deleted the temporary upload
+                context["malformed_xml"] = {
+                    "filename": filename,
+                    "reason": err.reason,
+                    "location": err.location,
+                }
+                return render(request, "validator.html", context, status=400)
 
             return render(
                 request,
