@@ -120,3 +120,38 @@ class TestSchemaParserElementOrder(SimpleTestCase):
             seen.add(r["path"])
         indexes = [r["index"] for r in self.rows]
         self.assertEqual(indexes, list(range(1, len(self.rows) + 1)))
+
+
+class TestSchemaParserRefDescriptions(SimpleTestCase):
+    """A ref without its own annotation shows the referenced global element's documentation"""
+
+    def setUp(self):
+        xsd = os.path.join(
+            os.path.dirname(__file__), "data", "test_ref_descriptions.xsd"
+        )
+        processor = BuildingSyncSchemaProcessor(xmlschema.XMLSchema(xsd))
+        self.descriptions = {
+            r["path"]: r["description"]
+            for r in processor.walk_root_element()
+            if r["type"] != "Enumeration"
+        }
+
+    def test_ref_uses_referenced_element_documentation(self):
+        self.assertEqual(
+            self.descriptions["BuildingSync.Story"],
+            "The story of the given floor area type.",
+        )
+        # the same global element reached through a nested ref
+        self.assertEqual(
+            self.descriptions["BuildingSync.FloorAreas.Story"],
+            "The story of the given floor area type.",
+        )
+
+    def test_ref_annotation_overrides_referenced_documentation(self):
+        self.assertEqual(
+            self.descriptions["BuildingSync.FloorAreas"],
+            "Local documentation on the ref.",
+        )
+
+    def test_ref_to_undocumented_element_stays_empty(self):
+        self.assertEqual(self.descriptions["BuildingSync.Undocumented"], "")

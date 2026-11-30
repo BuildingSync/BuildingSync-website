@@ -698,12 +698,21 @@ class BuildingSyncSchemaProcessor(object):
             ref_type_clean = elem.ref_type.split(":")[1]
         else:
             ref_type_clean = elem.ref_type
+
+        instance = self._find_referenced_element(elem.ref_type)
+
+        # Most refs carry no annotation of their own; their documentation is on the global
+        # element they point to (e.g. <xs:element name="Story" type="xs:int"> documents
+        # every <xs:element ref="auc:Story"/>). Use the ref's own annotation when it has
+        # one, else the referenced element's.
+        annotations = elem.annotations
+        if not annotations and isinstance(instance, NamedElement):
+            annotations = instance.annotations
+
         return_rows.append(
             {
                 "name": ref_type_clean,
-                "description": "; ".join(
-                    [anno.documentation for anno in elem.annotations]
-                ),
+                "description": "; ".join([anno.documentation for anno in annotations]),
                 "path": root_path + "." + ref_type_clean,
                 "type": ReferenceElement.my_string(),
                 "parent_path": root_path,
@@ -719,7 +728,6 @@ class BuildingSyncSchemaProcessor(object):
         num_added += this_num_added
         return_rows.extend(new_rows)
 
-        instance = self._find_referenced_element(elem.ref_type)
         if instance:
             if isinstance(instance, NamedElement):
                 this_num_added, new_rows, potential_doc_string = (
