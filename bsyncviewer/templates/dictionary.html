@@ -171,7 +171,7 @@
 
                 var term_ul = $('<ul>').addClass('term-pad').appendTo('#term_results');
                 $(jsondata.bedes_terms).each(function (index, item) {
-                  var text = '<strong>' + item['term'] + '</strong> &mdash;' + item['definition'] + '&nbsp;&nbsp;(<em>Category: ' + item['category'] + '</em>)&nbsp;&nbsp;<a href="' + item['url'] + '" target="_blank" rel="noopener">' + 'BEDES <i class="fa fa-external-link" aria-hidden="true"></i></a>';
+                  var text = '<strong>' + item['term'] + '</strong> &mdash;' + item['definition'] + '&nbsp;&nbsp;(<em>Category: ' + item['category'] + '</em>)&nbsp;&nbsp;(<em>BEDES UUID: ' + item['content_uuid'] + '</em>)&nbsp;&nbsp;<a href="' + item['link'] + '" target="_blank" rel="noopener">' + 'BEDES <i class="fa fa-external-link" aria-hidden="true"></i></a>';
 
                   term_ul.append(
                     $(document.createElement('li')).html(text).addClass('pad-bot-10')
@@ -193,7 +193,7 @@
                   {#console.log(item);#}
                   var text = '<strong>' + item.name + '</strong>';
                   if (item['bedes_term']) {
-                    text = '<strong>' + text + '</strong>' + '<br/>' + item['bedes_term']['definition'] + '&nbsp;&nbsp;<a href="' + item['bedes_term']['url'] + '" target="_blank" rel="noopener">' + 'BEDES <i class="fa fa-external-link" aria-hidden="true"></i></a>';
+                    text = '<strong>' + text + '</strong>' + '<br/>' + item['bedes_term']['definition'] + '&nbsp;&nbsp;(<em>BEDES UUID: ' + item['bedes_term']['content_uuid'] + '</em>)&nbsp;&nbsp;<a href="' + item['bedes_term']['link'] + '" target="_blank" rel="noopener">' + 'BEDES <i class="fa fa-external-link" aria-hidden="true"></i></a>';
                   }
                   ul.append(
                     $(document.createElement('li')).html(text)
