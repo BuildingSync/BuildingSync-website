@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal schema for testing that the viewer lists children in schema document order (issue #217).
+     Named elements, ref elements, nested choices/sequences and an xs:all are interleaved so that
+     walking them one kind at a time gives a different order than the document. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:auc="http://buildingsync.net/schemas/bedes-auc/2019" targetNamespace="http://buildingsync.net/schemas/bedes-auc/2019" elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="BuildingSync">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Alpha" type="xs:string" minOccurs="0"/>
+        <!-- ref to a global element with an inline complexType -->
+        <xs:element ref="auc:Beta" minOccurs="0"/>
+        <!-- locally declared complexType, like FederalBuilding -->
+        <xs:element name="LocalComplex" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="LocalFirst" type="xs:string" minOccurs="0"/>
+              <xs:element ref="auc:Shared" minOccurs="0"/>
+              <xs:element name="LocalLast" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <!-- ref to a global element whose type is a named complexType -->
+        <xs:element ref="auc:Delta" minOccurs="0"/>
+        <!-- local element whose type is the same named complexType -->
+        <xs:element name="Typed" type="auc:DeltaType" minOccurs="0"/>
+        <xs:choice minOccurs="0">
+          <xs:element ref="auc:ChoiceRef"/>
+          <xs:sequence>
+            <xs:element name="ChoiceSeqNamed" type="xs:string"/>
+          </xs:sequence>
+          <xs:element name="ChoiceNamed" type="xs:string"/>
+        </xs:choice>
+        <xs:element name="AllGroup" minOccurs="0">
+          <xs:complexType>
+            <xs:all>
+              <xs:element ref="auc:Other" minOccurs="0"/>
+              <xs:element name="AllNamed" type="xs:string" minOccurs="0"/>
+            </xs:all>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Omega" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Beta">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="auc:Shared" minOccurs="0"/>
+        <xs:element name="BetaNamed" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Delta" type="auc:DeltaType"/>
+  <xs:complexType name="DeltaType">
+    <xs:sequence>
+      <xs:element ref="auc:Shared" minOccurs="0"/>
+      <xs:element name="DeltaNamed" type="xs:string" minOccurs="0"/>
+      <xs:element ref="auc:Other" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="Shared" type="xs:string"/>
+  <xs:element name="Other" type="xs:string"/>
+  <xs:element name="ChoiceRef" type="xs:string"/>
+</xs:schema>

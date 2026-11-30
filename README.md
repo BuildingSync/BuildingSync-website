@@ -249,6 +249,22 @@ Example Response:
 }
 ```
 
+#### Malformed XML
+
+If a single uploaded XML file is not well-formed (for example, a comment before the `<?xml ...?>` declaration), it cannot be validated. The API returns HTTP 400 with the parser's error and its 1-based line and column (`null` if unknown):
+
+```json
+{
+  "success": false,
+  "error": "The file is not well-formed XML, so it could not be validated. Parser error: XML or text declaration not at start of entity (line 2, column 1). Check the file with an XML validator and fix the syntax error first.",
+  "error_type": "malformed_xml",
+  "line": 2,
+  "column": 1
+}
+```
+
+In a ZIP, each malformed file is reported in its own entry in `validation_results`: `schema.valid` and `schema.well_formed` are `false`, and `schema.errors` holds the same message. The other files are still validated, and `all_files_valid` is `false`.
+
 ### BEDES
 
 BEDES parsing and mapping to the BuildingSync schema is not an automated process, due to the manual inspections/corrections required.
