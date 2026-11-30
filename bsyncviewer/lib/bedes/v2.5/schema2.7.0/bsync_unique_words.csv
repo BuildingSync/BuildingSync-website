@@ -19,183 +19,200 @@ Total,Assessments,File
 Exterior,Assessment,Detail
 Wall,Year,Simplified
 Area,Last,Complex
-Common,Most,Entering
-Window To Wall Ratio,Recent,Leaving
-Door,By,Based
-Occupied,Type,Makeup
-Energy,Sections,Spot
-Audit,Section,Integration
-Retrocommissioning,Zone,Steps
-Retrofit,Shaded,Providing
-Major Remodel,Foundations,Between
-Percent,Foundation,Edge
-Owner,HVAC,Protrusion
-On,Heat,Pitch
-Site,AC,Vestibule
-Operator,Percentage,Fit
-Sides,Levels,Exposed
-Perimeter,Level,Covering
-Depth,Usages,Transmission
-Side,Usage,Uncovered
-Orientation,Typical,Intrusion
-Length,Shell,Damages
-Identifier,Boundary,Damage
-Window,Files,Details
-Fenestration,Spatial,Removed
-Thermal Zone,Data,Shaving
-Roofs,Address,Shifting
-Roof,Prefix,Related
-Insulated,Suffix,Landscaping
-Condition,Directional,Washing
-Skylight,Modifier,Techiques
-Ceilings,Postal,Future
-Ceiling,Country,Rank
-Space,Automation,Native
-Floor,Plants,Ancillary
-X,Control,Maintanance
-Offset,Types,NPV
-Y,Communication,Implications
-Z,Protocol,Scenarios
-Partially Below Grade,Fuel,Scenario
-Height,Plant,Rankings
-Floor To Ceiling,Cell,Ranking
-Delivery,Flow,Impact
-Schedule,And,Comfort
-Setpoint,Controls,ROI
-Temperature,DX,Nonquantifiable
-Heating,Convection,Derived
-Setback,Radiant,Explanatory
-Tuning,Method,Guideline14
-Cooling,Methods,Intercept
-Reset Routine,Linear,Beta1
-Adjusted,Dimming,Beta2
-Spaces,Capability,Beta3
-Occupancy,Fraction,Beta4
-Daylighting,Per,Squared
-Illuminance,Outside,RMSE
-Volume,Fixture,CVRMSE
-Premises,Life,NDBE
-Name,Heater,MBE
-Notes,Tilt,NMBE
-Identifiers,Draw,Parameters
-Value,Meals,Freedom
-Occupant,Meal,Aggregate
-Quantity,Use,Timestamp
-Typical Occupant,Line,Summaries
-Occupant Usage Units,Refrigerated,Comparison
-Contact,Loads,Uncertainty
-Areas,Washer,Confidence
-Fields,Dryer,Consistent
-Field,Load,Parent
-Occupancy Classification,Operation,Imported
-Original,Configuration,Increase
-Units,Brake,Filing
-Unit,Receiving,Evaluation
-Density,Fill,Basic
-Principal,Roughness,Detailed
-System,Layout,Inflation
-Lighting,Shading,Expiration
-Construction,Projection,Interruptible
-eGRID,Distance,Content
-Weather,Only,Checksum
-Station,From,
-Address Line 1,Treatments,
-Street,Tube,
-Systems,Layers,
-Heating Plant,Couplings,
-Other,Coupling,
-Boiler,Venting,
-Minimum Flow Rate,Conditioning,
-Hot Water,Critical,
-Water,IT,
-Reset,Peak,
-Burner,Plug,
-Installed,Generation,
-Draft,Technology,
-Capacity,Max,
-Annual Heating,External,
-Efficiency Value,Reduction,
-Efficiency,Uses,
-Combustion,Cycle,
-Thermal,Cycles,
-Maximum Flow Rate,Infiltration,
-Steam,Begin,
-Minimum,Replaced,
-Operating,Alternative,
-Pressure,Affected,
-Maximum,Added,
-District Heating,Improvements,
-Heating Type,Chilled,
-Combination,Distribution,
-Equipment,Electrical,
-Chiller,Through,
-Chilled Water,Rate,
-Condenser,Reductions,
-Annual Cooling,Irrigation,
-Rated,Uncategorized,
-Sensible,Scale,
-Supply,Application,
-Evaporatively Cooled Condenser,Long,
-Water Cooled,Option,
-Condenser Type,Savings,
-Water Side Economizer,Analysis,
-Dry Bulb Temperature,Reference,
-Cooling Tower,Fuels,
-Fan,Emissions,
-Ground,Marginal,
-Source,Emission,
-Well,Intensity,
-Count,Funding,
-Heating Source,of,
-Furnace,Tax,
-Heat Pump,Reports,
-Control Strategy,Report,
-Control Technology,Envelope,
-Sensor,Tool,
-Sources,Simple,
-Compressor,Period,
-Air Distribution,Financial,
-Central,Factors,
-Air,Model,
-Reheat,Models,
-Duct,Inputs,
-Outside Air Percentage,Response,
-Insulation,Coefficients,
-Static Pressure,Time,
-Outside Air Flow Rate,R,
-Humidity,Summary,
-Ventilation,Information,
-Exhaust,Degrees,
-Location,Reporting,
-Natural,Normalized,
-Lamp,All,
-Label,Production,
-Fluorescent,Base,
-Start,Early,
-Metal Halide,Compliance,
-Light,Definition,
-Power Fraction,Remote,
-Served,Discount,
-Power,Team,
-Lamps,Member,
-Luminaire,Applicable,
-Ballast,For,
-Ballasts,Periods,
-Luminaires,Tiered,
-Efficacy,Rates,
-Spacing,Tiers,
-Domestic Hot Water,Tier,
-Direct,Consumption,
-Tank,Designation,
-Pump,Direction,
-Solar Thermal System Collector,Sector,
-Loop,Charge,
-Azimuth,Metering,
-Solar Thermal,EIA,
-Storage,Numbers,
-Recovery,Index,
-Storage Tank,Company,
-R Value,URL,
+Common,Most,Profile
+Window To Wall Ratio,Recent,Entering
+Door,By,Leaving
+Occupied,Type,Based
+Energy,Sections,Makeup
+Audit,Section,Spot
+Retrocommissioning,Zone,Integration
+Retrofit,Shaded,Steps
+Major Remodel,Foundations,Providing
+Percent,Foundation,Between
+Owner,HVAC,Edge
+On,Heat,Protrusion
+Site,AC,Pitch
+Operator,Percentage,Vestibule
+Sides,Levels,Fit
+Perimeter,Level,Exposed
+Depth,Usages,Covering
+Side,Usage,Transmission
+Orientation,Typical,Uncovered
+Length,Shell,Intrusion
+Identifier,Boundary,Damages
+Window,Files,Damage
+Fenestration,Spatial,Details
+Thermal Zone,Data,Removed
+Roofs,Address,Shaving
+Roof,Prefix,Shifting
+Insulated,Suffix,Related
+Condition,Directional,Landscaping
+Skylight,Modifier,Washing
+Ceilings,Postal,Techiques
+Ceiling,Country,Future
+Space,Automation,Rank
+Floor,Plants,Used
+X,Control,Calculation
+Offset,Types,Native
+Y,Communication,Ancillary
+Z,Protocol,Maintanance
+Partially Below Grade,Fuel,NPV
+Height,Plant,Implications
+Floor To Ceiling,Cell,Scenarios
+Delivery,Flow,Scenario
+Schedule,And,Rankings
+Setpoint,Controls,Ranking
+Temperature,DX,Impact
+Heating,Convection,Comfort
+Setback,Radiant,ROI
+Tuning,Distribution,Nonquantifiable
+Cooling,Limit,Derived
+Reset Routine,Method,Explanatory
+Adjusted,Methods,Guideline14
+Spaces,Linear,Intercept
+Occupancy,Dimming,Beta1
+Daylighting,Capability,Beta2
+Illuminance,Fraction,Beta3
+Volume,Per,Beta4
+Premises,Outside,Squared
+Name,Fixture,RMSE
+Notes,Life,CVRMSE
+Identifiers,Heater,NDBE
+Value,Tilt,MBE
+Occupant,Draw,NMBE
+Quantity,Meals,Parameters
+Typical Occupant,Meal,Freedom
+Occupant Usage Units,Use,Aggregate
+Contact,Line,Reading
+Areas,Refrigerated,Timestamp
+Fields,Loads,Summaries
+Field,Washer,Comparison
+Occupancy Classification,Dryer,Uncertainty
+Original,Load,Confidence
+Units,Operation,Consistent
+Unit,Configuration,Parent
+Density,Brake,Imported
+Principal,Receiving,Increase
+System,Fill,Filing
+Lighting,Roughness,Evaluation
+Construction,Layout,Basic
+eGRID,Shading,Detailed
+Weather,Projection,Inflation
+Station,Distance,Expiration
+Address Line 1,Only,Interruptible
+Street,From,Content
+ENERGY STAR Portfolio Manager,Treatments,Checksum
+Benchmark,Tube,
+Status,Layers,
+Systems,Couplings,
+Heating Plant,Coupling,
+Other,Venting,
+Boiler,Conditioning,
+Minimum Flow Rate,Critical,
+Hot Water,IT,
+Water,Peak,
+Reset,Plug,
+Burner,Generation,
+Installed,Technology,
+Draft,Max,
+Capacity,External,
+Annual Heating,Reduction,
+Efficiency Value,Uses,
+Efficiency,Cycle,
+Combustion,Cycles,
+Thermal,Infiltration,
+Maximum Flow Rate,Begin,
+Steam,Replaced,
+Minimum,Alternative,
+Operating,Affected,
+Pressure,Added,
+Maximum,Improvements,
+District Heating,Chilled,
+Heating Type,Electrical,
+Combination,Through,
+Equipment,Rate,
+Chiller,Reductions,
+Chilled Water,Irrigation,
+Condenser,Uncategorized,
+Annual Cooling,Scale,
+Rated,Application,
+Sensible,Long,
+Supply,Option,
+Evaporatively Cooled Condenser,Savings,
+Water Cooled,Analysis,
+Condenser Type,Reference,
+Water Side Economizer,Software,
+Dry Bulb Temperature,Completion,
+Cooling Tower,Engineering,
+Fan,Fuels,
+Ground,Emissions,
+Source,Marginal,
+Well,Emission,
+Count,Intensity,
+Heating Source,Funding,
+Furnace,of,
+Heat Pump,Tax,
+Control Strategy,Reports,
+Control Technology,Report,
+Sensor,Envelope,
+Sources,Tool,
+Compressor,Simple,
+Coil,Period,
+Pipe Configuration,Financial,
+Economizer,Factors,
+Dry Bulb Control Point,Model,
+Enthalpy Control Point,Models,
+Temperature Lockout,Inputs,
+Low,Response,
+Supply Air Temperature,Coefficients,
+Outside Air Reset,Time,
+Outside Air,R,
+Upper,Summary,
+Lower,Information,
+Supply Air Temperature Reset,Degrees,
+Static Pressure Reset,Direction,
+Air Distribution,Base,
+Central,Reporting,
+Air,Normalized,
+Reheat,All,
+Duct,Production,
+Outside Air Percentage,Early,
+Insulation,Compliance,
+Static Pressure,Definition,
+Outside Air Flow Rate,Remote,
+Humidity,Discount,
+Ventilation,Team,
+Exhaust,Member,
+Location,Applicable,
+Natural,For,
+Lamp,Periods,
+Label,Tiered,
+Fluorescent,Rates,
+Start,Tiers,
+Metal Halide,Tier,
+Light,Consumption,
+Power Fraction,Designation,
+Served,Sector,
+Power,Charge,
+Lamps,Metering,
+Luminaire,EIA,
+Ballast,Numbers,
+Ballasts,Index,
+Luminaires,Company,
+Efficacy,URL,
+Spacing,,
+Domestic Hot Water,,
+Direct,,
+Tank,,
+Pump,,
+Solar Thermal System Collector,,
+Loop,,
+Azimuth,,
+Solar Thermal,,
+Storage,,
+Recovery,,
+Storage Tank,,
+R Value,,
 Thickness,,
 Instantaneous,,
 Flow Rate,,
@@ -337,6 +354,14 @@ MV,,
 First Cost,,
 Installation,,
 Capital,,
+Version,,
+Simulation,,
+Measured,,
+Utility,,
+Bills,,
+Meter,,
+Account,,
+Customer,,
 GHG,,
 Summer,,
 Electricity,,
@@ -349,11 +374,8 @@ Current,,
 End Use,,
 Commercial Building Energy Asset Score,,
 Commercial Building Energy Asset Score Use,,
-ENERGY STAR Portfolio Manager,,
 Score,,
-Version,,
 Standard Practice,,
-Benchmark,,
 Package,,
 Estimated,,
 Implementation,,
@@ -362,7 +384,6 @@ Project,,
 Markup,,
 Incentives,,
 Recurring,,
-Measured,,
 Variable,,
 Variables,,
 Performance,,
@@ -370,6 +391,11 @@ Points,,
 Actual,,
 Modeled,,
 Series,,
+Interval Duration,,
+Interval,,
+Weather Station,,
+Heating Degree Days,,
+Cooling degree days,,
 Baseline,,
 Normalization,,
 Avoided,,
@@ -377,8 +403,6 @@ Standard,,
 Conditions,,
 Years,,
 Shared,,
-Utility,,
-Meter,,
 Totals,,
 Exported,,
 Stored Energy,,
@@ -386,11 +410,8 @@ Net,,
 In,,
 Renewable,,
 Waste Water,,
-Heating Degree Days,,
 Cooling Degree Days,,
-Cooling degree days,,
 Dates,,
-Status,,
 Escalation Rate,,
 Escalation Rates,,
 Energy Auditor,,
@@ -412,8 +433,6 @@ kW,,
 Effective,,
 Fixed Monthly,,
 Average Marginal Sell,,
-Account,,
-Customer,,
 Or,,
 Contacts,,
 Telephone Numbers,,
