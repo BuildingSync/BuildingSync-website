@@ -1,7 +1,7 @@
 -r requirements.txt
 
 autopep8==2.3.2
-coveralls==4.0.1
-coverage==7.10.7
-pre-commit==4.3.0
-tox==4.30.3
+coveralls==4.1.0
+coverage==7.17.5
+pre-commit==4.7.0
+tox==4.67.16
