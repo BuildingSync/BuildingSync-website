@@ -30,7 +30,14 @@
             {% endif %}
 
             <li class="{% active_page request 'profile' %}"><a href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ request.user.get_username }}</a></li>
-            <li><a href="{% url 'logout' %}?next={% if return_to_page_on_login %}{{ request.path }}{% else %}{% url 'login' %}{% endif %}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            <li>
+              {# Django 5.0+ only accepts logout via POST #}
+              <form class="logout-form" method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% if return_to_page_on_login %}{{ request.path }}{% else %}{% url 'login' %}{% endif %}">
+                <button type="submit"><i class="fas fa-sign-out-alt"></i> Logout</button>
+              </form>
+            </li>
           {% else %}
             <li class="{% active_page request 'login' %}"><a href="{% url 'login' %}{% if return_to_page_on_login %}?next={{ request.path }}{% endif %}"><i class="fas fa-sign-in-alt"></i>
               Login</a></li>

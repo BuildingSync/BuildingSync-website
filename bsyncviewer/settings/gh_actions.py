@@ -11,7 +11,7 @@ from bsyncviewer.settings.dev import *  # noqa
 # postgres DB config
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "ENGINE": "django.db.backends.postgresql",
         "NAME": "bsync_validator",
         "USER": "postgres",
         "PASSWORD": "postgres",

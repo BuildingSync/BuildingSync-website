@@ -102,6 +102,25 @@ h4 {
   padding-left: 1rem;
 }
 
+/* Logout is a POST form; make its button look like the other header links */
+.header-links .logout-form {
+  display: inline;
+  margin: 0;
+}
+
+.header-links .logout-form button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #4d4d4d;
+  cursor: pointer;
+}
+
+.header-links .logout-form button:hover {
+  text-decoration: underline;
+}
+
 header.major {
   margin: 0 0 1em 0;
 }
