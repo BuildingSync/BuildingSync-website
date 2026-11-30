@@ -40,7 +40,11 @@ def get_schema_jstree_data(version):
     schema = Schema.objects.get(version=version)
     print("SCHEMA RETRIEVED: {}".format(schema))
 
-    attributes = Attribute.objects.filter(schema=schema)
+    # jsTree lists siblings in the order they appear in this list. Attributes are created in
+    # schema document order (see schema_parser.process_schema), so order by pk. Without an
+    # explicit order PostgreSQL may return rows in any order, e.g. after reparse_schema
+    # deletes and re-inserts a schema's rows.
+    attributes = Attribute.objects.filter(schema=schema).order_by("pk")
     # if it takes too long, reduce # of tree levels to display
     # attributes = Attribute.objects.filter(schema=schema, tree_level__lte=8)
     print("{} attributes retrieved".format(attributes.count()))

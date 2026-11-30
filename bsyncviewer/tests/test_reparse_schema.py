@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
+from bsyncviewer.lib.tree_viewer import get_schema_jstree_data
 from bsyncviewer.models.attribute import Attribute
 from bsyncviewer.models.bedes_models import (
     BedesEnumeration,
@@ -86,6 +87,18 @@ class TestReparseSchemaCommand(TestCase):
         self.assertEqual(attributes.filter(path="BuildingSync").count(), 1)
         self.assertFalse(old_ids & set(attributes.values_list("id", flat=True)))
         self.assertTrue(Schema.objects.get(pk=self.schema.pk).schema_parsed)
+
+    def test_reparse_keeps_document_order_in_tree(self):
+        # the ref'd FanBased precedes the local LocalFanBased in the schema (issue #217)
+        self._reparse()
+
+        root = Attribute.objects.get(schema=self.schema, path="BuildingSync")
+        children = [
+            node["text"]
+            for node in get_schema_jstree_data(TEST_SCHEMA_VERSION)
+            if node["parent"] == str(root.pk)
+        ]
+        self.assertEqual(children, ["FanBased", "LocalFanBased"])
 
     def test_reparse_restores_bedes_mappings(self):
         self._reparse()
