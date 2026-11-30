@@ -37,6 +37,15 @@ ALLOWED_HOSTS = [
     "buildingsync.net",
 ]
 
+# TLS terminates in front of this container, so Django sees plain HTTP while
+# browsers send an https:// Origin header. Since Django 4.0 the CSRF check
+# compares that Origin against the request's scheme and host, so the public
+# HTTPS origins must be trusted explicitly or every POST form returns 403.
+CSRF_TRUSTED_ORIGINS = [
+    "https://buildingsync.net",
+    "https://website.buildingsync.net",
+]
+
 ENV_VARS = [
     "POSTGRES_DB",
     "POSTGRES_USER",
@@ -104,7 +113,7 @@ DEFAULT_FROM_EMAIL = "BuildingSync <info@buildingsync.net>"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "ENGINE": "django.db.backends.postgresql",
         "HOST": "db-postgres",
         "PORT": 5432,
         "NAME": POSTGRES_DB,  # noqa
@@ -139,7 +148,6 @@ LOGIN_REDIRECT_URL = "/"
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)

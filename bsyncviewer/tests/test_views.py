@@ -2,6 +2,7 @@ import os
 from io import StringIO
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.template.loader import render_to_string
@@ -159,3 +160,29 @@ class BsyncviewerViewTests(TestCase):
 
     # TODO: test that you can't add a use case if not authenticated
     # TODO: test that you can add one when authenticated
+
+
+class LogoutTests(TestCase):
+    """Django 5.0 removed logout via GET; the header link must POST."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="logout-test", password="pw")
+        self.client.force_login(self.user)
+
+    def test_header_renders_logout_form(self):
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            '<form class="logout-form" method="post" action="%s">' % reverse("logout"),
+            html=False,
+        )
+
+    def test_logout_post_logs_out_and_redirects(self):
+        response = self.client.post(reverse("logout"), {"next": reverse("login")})
+        self.assertRedirects(response, reverse("login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_get_not_allowed(self):
+        response = self.client.get(reverse("logout"))
+        self.assertEqual(response.status_code, 405)

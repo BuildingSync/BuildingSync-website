@@ -1,6 +1,6 @@
-Django==3.2.25
-django-bootstrap4==3.0.1
-djangorestframework==3.12.4
+Django==5.2.19
+django-bootstrap4==26.3
+djangorestframework==3.18.3
 djangorestframework-xml==2.0.0
 
 # Do not upgrade to 2.9.10, which has a build issue with
@@ -8,6 +8,9 @@ djangorestframework-xml==2.0.0
 psycopg2-binary==2.9.7
 
 semantic-version==2.10.0
+# IANA time zone data for zoneinfo (Django 4.0+). The Alpine image has no
+# system zoneinfo, so without this any page rendering a date (e.g. the admin) fails.
+tzdata==2026.6
 xmlschema==4.1.0
 xmltodict==1.0.2
 
