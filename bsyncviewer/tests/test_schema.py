@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from bsyncviewer.lib.tree_viewer import get_schema_jstree_data
+from bsyncviewer.models.attribute import Attribute
 from bsyncviewer.models.schema import Schema
 
 # Use a custom version that is not an actual version to prevent overwriting saved BEDES mappings
@@ -70,3 +71,58 @@ class TestSchema(TestCase):
         # clean-up files on disk
         if self.schema and self.schema.id is not None:
             self.schema.delete()
+
+
+class TestSchemaElementOrder(TestCase):
+    """The dictionary tree lists children in schema document order (issue #217)"""
+
+    # Use a custom version that is not an actual version to prevent overwriting saved BEDES mappings
+    VERSION = "0.0.3"
+
+    def setUp(self):
+        sf = os.path.join(os.path.dirname(__file__), "data", "test_element_order.xsd")
+        with open(sf, "rb") as file:
+            uploaded = SimpleUploadedFile(file.name, file.read())
+        self.schema = Schema(
+            name="Version {}".format(self.VERSION),
+            version=self.VERSION,
+            schema_file=uploaded,
+        )
+        self.schema.save()  # Calling save also processes the schema
+
+    def tearDown(self):
+        if self.schema and self.schema.id is not None:
+            self.schema.delete()
+
+    def _tree_children(self, path):
+        parent = Attribute.objects.get(schema=self.schema, path=path)
+        return [
+            node["text"]
+            for node in get_schema_jstree_data(self.VERSION)
+            if node["parent"] == str(parent.pk)
+        ]
+
+    def test_js_tree_children_in_document_order(self):
+        self.assertEqual(
+            self._tree_children("BuildingSync"),
+            [
+                "Alpha",
+                "Beta",
+                "LocalComplex",
+                "Delta",
+                "Typed",
+                "ChoiceRef",
+                "ChoiceSeqNamed",
+                "ChoiceNamed",
+                "AllGroup",
+                "Omega",
+            ],
+        )
+        self.assertEqual(
+            self._tree_children("BuildingSync.LocalComplex"),
+            ["LocalFirst", "Shared", "LocalLast"],
+        )
+        self.assertEqual(
+            self._tree_children("BuildingSync.Delta"),
+            ["Shared", "DeltaNamed", "Other"],
+        )

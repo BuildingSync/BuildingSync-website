@@ -81,6 +81,9 @@ class SequenceElement(BuildingSyncSchemaElement):
         self.named_elements = []
         self.ref_elements = []
         self.choices = []
+        # every child (named element, ref element, nested choice/sequence) in document order.
+        # The lists above group children by kind and so lose their relative order.
+        self.particles = []
 
 
 class SimpleContentElement(BuildingSyncSchemaElement):
@@ -127,6 +130,8 @@ class ChoiceElement(BuildingSyncSchemaElement):
         self.ref_elements = []
         self.sequences = []
         self.choices = []
+        # every child in document order (see SequenceElement.particles)
+        self.particles = []
 
 
 class BuildingSyncSchemaProcessor(object):
@@ -288,7 +293,9 @@ class BuildingSyncSchemaProcessor(object):
     def _read_complex_type(self, parent_object):
         this_complex_type = ComplexTypeElement()
         for child in parent_object:
-            if child.tag.endswith("sequence"):
+            # xs:all is not used by BuildingSync, but its children read the same way as a
+            # sequence's and are listed in document order
+            if child.tag.endswith("sequence") or child.tag.endswith("}all"):
                 this_complex_type.sequences.append(self._read_sequence(child))
             elif child.tag.endswith("simpleContent"):
                 this_complex_type.simple_contents.append(
@@ -314,17 +321,21 @@ class BuildingSyncSchemaProcessor(object):
         for child in parent_object:
             if child.tag.endswith("element"):
                 if "name" in child.attrib:
-                    this_sequence.named_elements.append(self._read_named_element(child))
+                    particle = self._read_named_element(child)
+                    this_sequence.named_elements.append(particle)
                 elif "ref" in child.attrib:
-                    this_sequence.ref_elements.append(self._read_ref_element(child))
+                    particle = self._read_ref_element(child)
+                    this_sequence.ref_elements.append(particle)
                 else:
                     raise Exception(
                         "Invalid element type in _read_sequence, no name or ref in attrib..."
                     )
             elif child.tag.endswith("choice"):
-                this_sequence.choices.append(self._read_choice(child))
+                particle = self._read_choice(child)
+                this_sequence.choices.append(particle)
             else:
                 raise Exception("Invalid tag type in _read_sequence: " + child.tag)
+            this_sequence.particles.append(particle)
         return this_sequence
 
     def _read_simple_content(self, parent_object):
@@ -399,17 +410,21 @@ class BuildingSyncSchemaProcessor(object):
         for child in parent_object:
             if child.tag.endswith("element"):
                 if "name" in child.attrib:
-                    this_choice.named_elements.append(self._read_named_element(child))
+                    particle = self._read_named_element(child)
+                    this_choice.named_elements.append(particle)
                 elif "ref" in child.attrib:
-                    this_choice.ref_elements.append(self._read_ref_element(child))
+                    particle = self._read_ref_element(child)
+                    this_choice.ref_elements.append(particle)
                 else:
                     raise Exception(
                         "Invalid element type in _read_schema, no name or ref in attrib..."
                     )
             elif child.tag.endswith("sequence"):
-                this_choice.choices.append(self._read_sequence(child))
+                particle = self._read_sequence(child)
+                this_choice.choices.append(particle)
             else:
                 raise Exception("Invalid tag type in _read_choice: " + child.tag)
+            this_choice.particles.append(particle)
         return this_choice
 
     def walk_root_element(self):
@@ -564,132 +579,67 @@ class BuildingSyncSchemaProcessor(object):
     def _walk_sequence_or_choice_element(
         self, parent_element, root_path, current_tree_level, current_index
     ):
+        # Walk the children in document order so the viewer lists them in the order the
+        # schema requires (issue #217). Named elements, ref elements and nested groups
+        # used to be walked one kind at a time, which put every ref after every named element.
         return_rows = []
         num_added = 0
-        for elem in parent_element.named_elements:
-            if elem.type:
-                current_index += 1
-                num_added += 1
-                return_rows.append(
-                    {
-                        "name": elem.name,
-                        "description": "; ".join(
-                            [anno.documentation for anno in elem.annotations]
-                        ),
-                        "type": elem.name,
-                        "parent_path": root_path,
-                        "path": root_path + "." + elem.name,
-                        "$$treeLevel": current_tree_level,
-                        "index": current_index,
-                    }
+        for elem in parent_element.particles:
+            if isinstance(elem, NamedElement):
+                this_num_added, new_rows = self._walk_named_particle(
+                    elem, root_path, current_tree_level, current_index
                 )
-
-                instance = self._find_referenced_element(elem.type)
-                if instance:
-                    if isinstance(instance, SimpleTypeElement):
-                        this_num_added, new_rows = self._walk_simple_type_element(
-                            instance,
-                            root_path + "." + elem.name,
-                            current_tree_level + 1,
-                            current_index,
-                        )
-
-                    elif isinstance(instance, NamedElement):
-                        this_num_added, new_rows, potential_doc_string = (
-                            self._walk_named_element(
-                                instance,
-                                root_path + "." + elem.name,
-                                current_tree_level + 1,
-                                current_index,
-                            )
-                        )
-                    elif isinstance(instance, ComplexTypeElement):
-                        this_num_added, new_rows = self._walk_complex_element(
-                            instance,
-                            root_path + "." + elem.name,
-                            current_tree_level + 1,
-                            current_index,
-                        )
-                    else:
-                        raise Exception(
-                            "Couldn't grok the type of the searched reference element; type: %s"
-                            % elem.type
-                        )
-                    current_index += this_num_added
-                    num_added += this_num_added
-                    return_rows.extend(new_rows)
+            elif isinstance(elem, ReferenceElement):
+                this_num_added, new_rows = self._walk_ref_particle(
+                    elem, root_path, current_tree_level, current_index
+                )
             else:
-                current_index += 1
-                num_added += 1
-                return_rows.append(
-                    {
-                        "name": elem.name,
-                        "description": "; ".join(
-                            [anno.documentation for anno in elem.annotations]
-                        ),
-                        "path": root_path + "." + elem.name,
-                        "type": NamedElement.my_string(),
-                        "parent_path": root_path,
-                        "$$treeLevel": current_tree_level,
-                        "index": current_index,
-                    }
+                # nested xs:choice in a sequence, or nested xs:sequence in a choice
+                this_num_added, new_rows = self._walk_sequence_or_choice_element(
+                    elem, root_path, current_tree_level, current_index
                 )
-                this_num_added, new_rows, potential_doc_string = (
-                    self._walk_named_element(
-                        elem,
-                        root_path + "." + elem.name,
-                        current_tree_level + 1,
-                        current_index,
-                    )
-                )
-                current_index += this_num_added
-                num_added += this_num_added
-                return_rows.extend(new_rows)  # maybe this section?
-
-        for elem in getattr(parent_element, "choices", []):
-            this_num_added, new_rows = self._walk_sequence_or_choice_element(
-                elem, root_path, current_tree_level, current_index
-            )
             current_index += this_num_added
             num_added += this_num_added
             return_rows.extend(new_rows)
 
-        for elem in parent_element.ref_elements:
+        return num_added, return_rows
+
+    def _walk_named_particle(self, elem, root_path, current_tree_level, current_index):
+        """Rows for a <xs:element name="..."> child of a sequence or choice, and its subtree"""
+        return_rows = []
+        num_added = 0
+        if elem.type:
             current_index += 1
             num_added += 1
-
-            if elem.ref_type.startswith("auc:"):
-                ref_type_clean = elem.ref_type.split(":")[1]
-            else:
-                ref_type_clean = elem.ref_type
             return_rows.append(
                 {
-                    "name": ref_type_clean,
+                    "name": elem.name,
                     "description": "; ".join(
                         [anno.documentation for anno in elem.annotations]
                     ),
-                    "path": root_path + "." + ref_type_clean,
-                    "type": ReferenceElement.my_string(),
+                    "type": elem.name,
                     "parent_path": root_path,
+                    "path": root_path + "." + elem.name,
                     "$$treeLevel": current_tree_level,
                     "index": current_index,
                 }
             )
-            # this will really just write the annotation, which we eventually don't want, but OK for now
-            this_num_added, new_rows, potential_doc_string = (
-                self._walk_reference_element(elem)
-            )
-            current_index += this_num_added
-            num_added += this_num_added
-            return_rows.extend(new_rows)
 
-            instance = self._find_referenced_element(elem.ref_type)
+            instance = self._find_referenced_element(elem.type)
             if instance:
-                if isinstance(instance, NamedElement):
+                if isinstance(instance, SimpleTypeElement):
+                    this_num_added, new_rows = self._walk_simple_type_element(
+                        instance,
+                        root_path + "." + elem.name,
+                        current_tree_level + 1,
+                        current_index,
+                    )
+
+                elif isinstance(instance, NamedElement):
                     this_num_added, new_rows, potential_doc_string = (
                         self._walk_named_element(
                             instance,
-                            root_path + "." + ref_type_clean,
+                            root_path + "." + elem.name,
                             current_tree_level + 1,
                             current_index,
                         )
@@ -697,18 +647,104 @@ class BuildingSyncSchemaProcessor(object):
                 elif isinstance(instance, ComplexTypeElement):
                     this_num_added, new_rows = self._walk_complex_element(
                         instance,
-                        root_path + "." + ref_type_clean,
+                        root_path + "." + elem.name,
                         current_tree_level + 1,
                         current_index,
                     )
                 else:
                     raise Exception(
                         "Couldn't grok the type of the searched reference element; type: %s"
-                        % elem.ref_type
+                        % elem.type
                     )
                 current_index += this_num_added
                 num_added += this_num_added
                 return_rows.extend(new_rows)
+        else:
+            current_index += 1
+            num_added += 1
+            return_rows.append(
+                {
+                    "name": elem.name,
+                    "description": "; ".join(
+                        [anno.documentation for anno in elem.annotations]
+                    ),
+                    "path": root_path + "." + elem.name,
+                    "type": NamedElement.my_string(),
+                    "parent_path": root_path,
+                    "$$treeLevel": current_tree_level,
+                    "index": current_index,
+                }
+            )
+            this_num_added, new_rows, potential_doc_string = self._walk_named_element(
+                elem,
+                root_path + "." + elem.name,
+                current_tree_level + 1,
+                current_index,
+            )
+            current_index += this_num_added
+            num_added += this_num_added
+            return_rows.extend(new_rows)
+
+        return num_added, return_rows
+
+    def _walk_ref_particle(self, elem, root_path, current_tree_level, current_index):
+        """Rows for a <xs:element ref="..."> child of a sequence or choice, and its subtree"""
+        return_rows = []
+        num_added = 0
+        current_index += 1
+        num_added += 1
+
+        if elem.ref_type.startswith("auc:"):
+            ref_type_clean = elem.ref_type.split(":")[1]
+        else:
+            ref_type_clean = elem.ref_type
+        return_rows.append(
+            {
+                "name": ref_type_clean,
+                "description": "; ".join(
+                    [anno.documentation for anno in elem.annotations]
+                ),
+                "path": root_path + "." + ref_type_clean,
+                "type": ReferenceElement.my_string(),
+                "parent_path": root_path,
+                "$$treeLevel": current_tree_level,
+                "index": current_index,
+            }
+        )
+        # this will really just write the annotation, which we eventually don't want, but OK for now
+        this_num_added, new_rows, potential_doc_string = self._walk_reference_element(
+            elem
+        )
+        current_index += this_num_added
+        num_added += this_num_added
+        return_rows.extend(new_rows)
+
+        instance = self._find_referenced_element(elem.ref_type)
+        if instance:
+            if isinstance(instance, NamedElement):
+                this_num_added, new_rows, potential_doc_string = (
+                    self._walk_named_element(
+                        instance,
+                        root_path + "." + ref_type_clean,
+                        current_tree_level + 1,
+                        current_index,
+                    )
+                )
+            elif isinstance(instance, ComplexTypeElement):
+                this_num_added, new_rows = self._walk_complex_element(
+                    instance,
+                    root_path + "." + ref_type_clean,
+                    current_tree_level + 1,
+                    current_index,
+                )
+            else:
+                raise Exception(
+                    "Couldn't grok the type of the searched reference element; type: %s"
+                    % elem.ref_type
+                )
+            current_index += this_num_added
+            num_added += this_num_added
+            return_rows.extend(new_rows)
 
         return num_added, return_rows
 
