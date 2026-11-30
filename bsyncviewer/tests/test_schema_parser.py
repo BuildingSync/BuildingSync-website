@@ -59,3 +59,64 @@ class TestSchemaParser(SimpleTestCase):
         )
         indexes = [r["index"] for r in self.rows]
         self.assertEqual(indexes, list(range(1, len(self.rows) + 1)))
+
+
+class TestSchemaParserElementOrder(SimpleTestCase):
+    """Children are walked in schema document order (issue #217)"""
+
+    def setUp(self):
+        xsd = os.path.join(os.path.dirname(__file__), "data", "test_element_order.xsd")
+        processor = BuildingSyncSchemaProcessor(xmlschema.XMLSchema(xsd))
+        self.rows = processor.walk_root_element()
+
+    def _children(self, parent_path):
+        return [
+            r["name"]
+            for r in self.rows
+            if r["parent_path"] == parent_path and r["type"] != "Enumeration"
+        ]
+
+    def test_root_sequence_keeps_named_ref_and_choice_order(self):
+        # walking by kind (named elements, then nested groups, then refs) would give
+        # Alpha, LocalComplex, Typed, AllGroup, Omega, ChoiceNamed, ChoiceSeqNamed, ChoiceRef, Beta, Delta
+        self.assertEqual(
+            self._children("BuildingSync"),
+            [
+                "Alpha",
+                "Beta",
+                "LocalComplex",
+                "Delta",
+                "Typed",
+                "ChoiceRef",
+                "ChoiceSeqNamed",
+                "ChoiceNamed",
+                "AllGroup",
+                "Omega",
+            ],
+        )
+
+    def test_locally_declared_complex_type(self):
+        self.assertEqual(
+            self._children("BuildingSync.LocalComplex"),
+            ["LocalFirst", "Shared", "LocalLast"],
+        )
+
+    def test_ref_to_element_with_inline_complex_type(self):
+        self.assertEqual(self._children("BuildingSync.Beta"), ["Shared", "BetaNamed"])
+
+    def test_named_complex_type_via_ref_and_via_type(self):
+        expected = ["Shared", "DeltaNamed", "Other"]
+        self.assertEqual(self._children("BuildingSync.Delta"), expected)
+        self.assertEqual(self._children("BuildingSync.Typed"), expected)
+
+    def test_all_group_keeps_document_order(self):
+        self.assertEqual(self._children("BuildingSync.AllGroup"), ["Other", "AllNamed"])
+
+    def test_rows_are_depth_first(self):
+        # every row comes after its parent, and indexes stay contiguous
+        seen = {"BuildingSync"}
+        for r in self.rows:
+            self.assertIn(r["parent_path"], seen, r["path"])
+            seen.add(r["path"])
+        indexes = [r["index"] for r in self.rows]
+        self.assertEqual(indexes, list(range(1, len(self.rows) + 1)))
