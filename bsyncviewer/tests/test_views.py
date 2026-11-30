@@ -52,6 +52,22 @@ class BsyncviewerViewTests(TestCase):
         print("Testing Index page OK")
         self.assertEqual(response.status_code, 200)
 
+    def test_index_shows_app_version_from_file(self):
+        version_file = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "..",
+            "app_version.txt",
+        )
+        with open(version_file) as f:
+            expected = f.read().strip()
+        response = self.client.get(reverse("index"))
+        self.assertContains(response, "app version: %s " % expected)
+
+    @override_settings(APP_VERSION="")
+    def test_index_app_version_falls_back(self):
+        response = self.client.get(reverse("index"))
+        self.assertContains(response, "app version: ? ")
+
     def test_validator_ok(self):
         response = self.client.get(reverse("validator"))
         print("Testing Validator page OK")
