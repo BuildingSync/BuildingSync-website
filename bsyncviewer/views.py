@@ -2,7 +2,6 @@ import contextlib
 import json
 import os
 import pathlib
-import subprocess
 import tempfile
 import zipfile
 from typing import Dict, List
@@ -187,15 +186,9 @@ class ValidatorApi(views.APIView):
 
 
 def index(request):
-    FILE_DIR = os.path.dirname(os.path.abspath(__file__))
-    try:
-        version = (
-            subprocess.check_output(["git", "describe", "--tags"], cwd=FILE_DIR)
-            .decode("utf-8")
-            .strip()
-        )
-    except Exception:
-        version = "?"
+    # The version comes from app_version.txt (read into settings.APP_VERSION), which is
+    # bumped at each release. `git describe` can't be used: .git isn't copied into the image.
+    version = getattr(settings, "APP_VERSION", "").strip() or "?"
 
     context = {"app_version": version}
     return render(request, "index.html", context)
