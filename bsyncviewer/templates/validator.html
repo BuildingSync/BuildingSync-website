@@ -9,6 +9,16 @@
   <div class="container" style="padding-top: 5em; padding-bottom: 15em">
     <p style="text-align: left; padding-bottom: 3em">Validate your XML against the BuildingSync schema and its use cases. View the <a
       href="https://github.com/buildingsync/BuildingSync-website#validator" target="_blank" rel="noopener">Use Case Validator API docs</a> on GitHub.</p>
+    {% if malformed_xml %}
+      <div class="alert alert-danger" role="alert">
+        <h4 class="alert-heading">&ldquo;{{ malformed_xml.filename }}&rdquo; is not well-formed XML</h4>
+        <p>The file could not be parsed as XML, so it was not validated against the schema or any use cases.</p>
+        <p class="mb-0"><strong>Parser error{% if malformed_xml.location %} at {{ malformed_xml.location }}{% endif %}:</strong> {{ malformed_xml.reason }}</p>
+        <hr>
+        <p class="mb-0">Check the file with an XML validator first and fix the syntax error, then upload it again.
+          A common cause is content (such as a comment or blank line) before the <code>&lt;?xml ...?&gt;</code> declaration.</p>
+      </div>
+    {% endif %}
     <div class="row">
       <div class="col-md-6 ml-6">
         <div class="panel panel-accent">

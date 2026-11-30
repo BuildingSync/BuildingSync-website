@@ -26,14 +26,14 @@ from django.http import (
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
-from rest_framework import views
+from rest_framework import status, views
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from bsyncviewer import forms
 from bsyncviewer.lib.documentation_generator.generate_docs import get_docs_path
 from bsyncviewer.lib.tree_viewer import get_schema_jstree_data
-from bsyncviewer.lib.validator.workflow import ValidationWorkflow
+from bsyncviewer.lib.validator.workflow import MalformedXMLError, ValidationWorkflow
 
 from .models.attribute_enumeration_class import AttributeEnumerationClass
 from .models.bedes_models import (
@@ -148,7 +148,25 @@ class ValidatorApi(views.APIView):
                     for the_file in filenames:
                         fp = dirname + "/" + the_file["old"]
                         wf = ValidationWorkflow(the_file["old"], fp, version)
-                        val_res = wf.validate_all()
+                        try:
+                            val_res = wf.validate_all()
+                        except MalformedXMLError as err:
+                            # report it per file, like a schema error, so the
+                            # other files in the zip are still validated
+                            val_res = {
+                                "schema": {
+                                    "valid": False,
+                                    "well_formed": False,
+                                    "schema_version": version,
+                                    "errors": [
+                                        {
+                                            "path": "",
+                                            "message": err.message,
+                                            "warning": None,
+                                        }
+                                    ],
+                                }
+                            }
 
                         if val_res["schema"]["valid"] is False:
                             all_valid = False
@@ -180,6 +198,17 @@ class ValidatorApi(views.APIView):
                     "validation_results": validation_results,
                     "success": True,
                 }
+            )
+        except MalformedXMLError as err:
+            return Response(
+                {
+                    "success": False,
+                    "error": err.message,
+                    "error_type": "malformed_xml",
+                    "line": err.line,
+                    "column": err.column,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except BaseException:
             return Response({"success": False, "error": "error processing XML file"})
@@ -597,9 +626,18 @@ def validator(request):
             raise Http404
 
         else:
-            with upload_stack:
-                workflow = ValidationWorkflow(f, filepath, version)
-                validation_results = workflow.validate_all()
+            try:
+                with upload_stack:
+                    workflow = ValidationWorkflow(f, filepath, version)
+                    validation_results = workflow.validate_all()
+            except MalformedXMLError as err:
+                # upload_stack has already deleted the temporary upload
+                context["malformed_xml"] = {
+                    "filename": filename,
+                    "reason": err.reason,
+                    "location": err.location,
+                }
+                return render(request, "validator.html", context, status=400)
 
             return render(
                 request,

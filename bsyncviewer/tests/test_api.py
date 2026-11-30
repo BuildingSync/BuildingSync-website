@@ -1,5 +1,7 @@
+import io
 import os
 import tempfile
+import zipfile
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -11,6 +13,10 @@ from bsyncviewer.models.schema import Schema
 
 # Use a custom version that is not an actual version to prevent overwriting saved BEDES mappings
 TEST_SCHEMA_VERSION = "0.0.1"
+
+# Not well-formed: a comment before the XML declaration (issue #226). Kept inline because the
+# check-xml pre-commit hook rejects malformed .xml files in the repo.
+MALFORMED_XML = b'<!-- comment -->\n<?xml version="1.0" encoding="UTF-8"?>\n<root/>\n'
 
 
 class TestApi(APITestCase):
@@ -82,11 +88,53 @@ class TestApi(APITestCase):
         print("VALID SCHEMA? {}".format(valid_schema))
         self.assertTrue(valid_schema)
 
-    def _post_and_list_leftovers(self, filename, workflow_error=False):
+    def test_validator_api_malformed_xml(self):
+        upload = SimpleUploadedFile("malformed.xml", MALFORMED_XML)
+        data = {"schema_version": TEST_SCHEMA_VERSION, "file": upload}
+
+        response = self.client.post(reverse("validate_api"), data, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(response.data["success"])
+        self.assertEqual(response.data["error_type"], "malformed_xml")
+        self.assertIn("not well-formed XML", response.data["error"])
+        self.assertIn("XML validator", response.data["error"])
+        self.assertEqual(response.data["line"], 2)
+        self.assertEqual(response.data["column"], 1)
+        self.assertNotIn("validation_results", response.data)
+
+    def test_validator_zip_api_with_malformed_member(self):
+        valid_path = os.path.join(
+            os.path.dirname(__file__), "data", "test_valid_schema.xml"
+        )
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as zf:
+            zf.write(valid_path, "valid.xml")
+            zf.writestr("malformed.xml", MALFORMED_XML)
+        upload = SimpleUploadedFile("files.zip", buffer.getvalue())
+        data = {"schema_version": TEST_SCHEMA_VERSION, "file": upload}
+
+        response = self.client.post(reverse("validate_api"), data, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["success"])
+        self.assertFalse(response.data["all_files_valid"])
+        results = {r["file"]: r["results"] for r in response.data["validation_results"]}
+        self.assertTrue(results["valid.xml"]["schema"]["valid"])
+        malformed = results["malformed.xml"]["schema"]
+        self.assertFalse(malformed["valid"])
+        self.assertFalse(malformed["well_formed"])
+        self.assertEqual(len(malformed["errors"]), 1)
+        self.assertIn("not well-formed XML", malformed["errors"][0]["message"])
+        self.assertNotIn("use_cases", results["malformed.xml"])
+
+    def _post_and_list_leftovers(self, filename, workflow_error=False, content=None):
         """Post a file to the validator API using a private temp dir; return leftover entries."""
-        filepath = os.path.join(os.path.dirname(__file__), "data", filename)
-        with open(filepath, "rb") as f:
-            upload = SimpleUploadedFile(filename, f.read())
+        if content is None:
+            filepath = os.path.join(os.path.dirname(__file__), "data", filename)
+            with open(filepath, "rb") as f:
+                content = f.read()
+        upload = SimpleUploadedFile(filename, content)
         data = {"schema_version": TEST_SCHEMA_VERSION, "file": upload}
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -120,6 +168,13 @@ class TestApi(APITestCase):
             "test_valid_schema.xml", workflow_error=True
         )
         self.assertFalse(response.data["success"])
+        self.assertEqual(leftovers, [])
+
+    def test_uploaded_malformed_xml_is_not_retained(self):
+        response, leftovers = self._post_and_list_leftovers(
+            "malformed.xml", content=MALFORMED_XML
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(leftovers, [])
 
     def tearDown(self):
