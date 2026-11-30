@@ -1,8 +1,8 @@
 # VERSION 0.2
 # AUTHOR:           Nicholas Long <nicholas.long@nlr.gov>
-# DESCRIPTION:      Dockerfile for running BuildingSync Website with Python 3.11 (Alpine 3.18 system Python)
+# DESCRIPTION:      Dockerfile for running BuildingSync Website with Python 3.12 (Alpine 3.23 system Python)
 # TO_BUILD_AND_RUN: docker-compose build && docker-compose up
-FROM alpine:3.18
+FROM alpine:3.23
 
 RUN apk add --no-cache python3 \
         python3-dev \
@@ -17,6 +17,7 @@ RUN apk add --no-cache python3 \
         git \
         nginx && \
     ln -sf /usr/bin/python3 /usr/bin/python && \
+    rm -f /usr/lib/python3*/EXTERNALLY-MANAGED && \
     python -m ensurepip && \
     rm -r /usr/lib/python*/ensurepip && \
     ln -sf /usr/bin/pip3 /usr/bin/pip && \
@@ -33,6 +34,9 @@ RUN apk add --no-cache python3 \
 ## Note on some of the commands above:
 ##   - create the uwsgi user and group to have id of 1000
 ##   - copy over python3 as python
+##   - remove the PEP 668 EXTERNALLY-MANAGED marker (Alpine 3.19+) so pip can install
+##     into the system Python; this image runs only this app, so there is no apk-managed
+##     Python package for pip to conflict with
 ##   - pip install --upgrade pip overwrites the pip so it is no longer a symlink
 ##   - install supervisor that works with Python3. Use >= 4.3.0, which loads its
 ##     entry points via importlib on Python >= 3.8; 4.2.x imports pkg_resources,
