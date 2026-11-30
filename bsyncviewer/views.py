@@ -410,7 +410,9 @@ def retrieve_additional_dictionary_data(request):
     # print('ELEMENT ID: {}'.format(element_id))
     if bedes_mappings.count() > 0:
         for item in bedes_mappings:
-            bedes_term = model_to_dict(BedesTerm.objects.get(pk=item.bedesTerm_id))
+            term = BedesTerm.objects.get(pk=item.bedesTerm_id)
+            bedes_term = model_to_dict(term)
+            bedes_term["link"] = term.link
             # print("BEDES TERM: {}".format(bedes_term))
             bedes_terms.append(bedes_term)
 
@@ -442,11 +444,11 @@ def retrieve_additional_dictionary_data(request):
             )
             if bedes_mappings.count() > 0:
                 # take first
-                bedes_enum = model_to_dict(
-                    BedesEnumeration.objects.get(
-                        pk=bedes_mappings[0].bedesEnumeration_id
-                    )
+                bedes_enum_obj = BedesEnumeration.objects.get(
+                    pk=bedes_mappings[0].bedesEnumeration_id
                 )
+                bedes_enum = model_to_dict(bedes_enum_obj)
+                bedes_enum["link"] = bedes_enum_obj.link
                 # print("BEDES ENUM: {}".format(bedes_enum))
                 enum_list["bedes_term"] = bedes_enum
             enums.append(enum_list)
