@@ -3,8 +3,8 @@ django-bootstrap4==26.3
 djangorestframework==3.18.3
 djangorestframework-xml==2.0.0
 
-# Do not upgrade to 2.9.10, which has a build issue with
-# newer setup tools. BUT versions > 2.9.10 might work?
+# Skip 2.9.10, which failed to build with newer setuptools. 2.9.13 builds
+# and runs in the Alpine 3.23 web image.
 psycopg2-binary==2.9.13
 
 semantic-version==2.10.0
