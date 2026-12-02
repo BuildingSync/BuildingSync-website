@@ -14,6 +14,19 @@ export PATH="/usr/local/bin:/home/ubuntu/.local/bin:/usr/bin:/bin:/usr/local/sbi
 # Test with the crontab entry -- should run every minute
 # * * * * * /srv/buildingsync-website/backup_database.sh  buildingsync-website buildingsync-website >> /home/ubuntu/buildingsync-website-backups/cron.log 2>&1
 
+# Retention: every night's backup is uploaded to s3://<bucket>/buildingsync-website/<YYYY-MM-DD>/.
+# Some nights are also copied (server-side, no re-upload) into tier folders:
+#   Sundays             -> buildingsync-website/weekly/<YYYY-MM-DD>/
+#   1st of each month   -> buildingsync-website/monthly/<YYYY-MM-DD>/
+#   January 1           -> buildingsync-website/yearly/<YYYY-MM-DD>/
+# Deletion is handled by S3 lifecycle rules on the bucket, not by this script:
+#   prefix buildingsync-website/20        expire after 7 days   (nightly folders only)
+#   prefix buildingsync-website/weekly/   expire after 31 days
+#   prefix buildingsync-website/monthly/  expire after 95 days
+#   prefix buildingsync-website/yearly/   no expiration (or a multi-year one)
+# The nightly rule must use the "buildingsync-website/20" prefix, not "buildingsync-website/",
+# so that it does not also expire the tier folders.
+
 # Source environment variables if the file exists, will read in s3_bucket and PWs as needed
 if [ -f /etc/profile.d/buildingsync.sh ]; then
     source /etc/profile.d/buildingsync.sh
@@ -49,8 +62,9 @@ fi
 BACKUP_BASE_DIR=/home/ubuntu/buildingsync-website-backups
 mkdir -p ${BACKUP_BASE_DIR}
 
-# get the run date to save as the s3 folder name and create date-specific backup directory
-RUN_DATE=$(date +%Y-%m-%d)
+# get the run date to save as the s3 folder name and create date-specific backup directory.
+# Read the date and the ISO day of week (1=Monday ... 7=Sunday) in one call so they always agree.
+read -r RUN_DATE DAY_OF_WEEK <<< "$(date '+%Y-%m-%d %u')"
 BACKUP_DIR=${BACKUP_BASE_DIR}/${RUN_DATE}
 mkdir -p ${BACKUP_DIR}
 
@@ -99,3 +113,29 @@ else
     echo "[ERROR]-Failed to sync backup folder to S3"
     exit 1
 fi
+
+# Copy tonight's backup into the weekly/monthly/yearly tier folders when applicable. The S3
+# lifecycle rules described at the top of this file decide how long each folder is kept.
+S3_BASE="s3://$S3_BUCKET/buildingsync-website"
+TIERS=()
+if [ "$DAY_OF_WEEK" = "7" ]; then
+    TIERS+=("weekly")
+fi
+if [ "${RUN_DATE:8:2}" = "01" ]; then
+    TIERS+=("monthly")
+fi
+if [ "${RUN_DATE:5:5}" = "01-01" ]; then
+    TIERS+=("yearly")
+fi
+
+TIER_STATUS=0
+for TIER in "${TIERS[@]}"; do
+    echo "Copying $S3_BASE/$RUN_DATE/ to $S3_BASE/$TIER/$RUN_DATE/"
+    if aws s3 cp --recursive "$S3_BASE/$RUN_DATE/" "$S3_BASE/$TIER/$RUN_DATE/"; then
+        echo "[SUCCESS]-Copied backup to $S3_BASE/$TIER/$RUN_DATE/"
+    else
+        echo "[ERROR]-Failed to copy backup to $S3_BASE/$TIER/$RUN_DATE/"
+        TIER_STATUS=1
+    fi
+done
+exit $TIER_STATUS
