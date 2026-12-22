@@ -40,7 +40,7 @@ LOGGING = {
     },
 }
 
-DEFAULT_SCHEMA_VERSION = "2.7.0"
+DEFAULT_SCHEMA_VERSION = "2.8.0"
 
 # Default primary key field type for Django 3.2+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

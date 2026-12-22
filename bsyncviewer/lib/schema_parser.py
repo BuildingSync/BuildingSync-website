@@ -149,6 +149,7 @@ class BuildingSyncSchemaProcessor(object):
         self.named_complex_types = {}
         self.named_simple_types = {}
         self.full_schema = self._read_schema(self.xml_schema_structure.root)
+        self.global_elements = {ne.name: ne for ne in self.full_schema.named_elements}
         self.check_all_type_references()
         self.check_all_type_definitions()
 
@@ -699,7 +700,12 @@ class BuildingSyncSchemaProcessor(object):
         else:
             ref_type_clean = elem.ref_type
 
-        instance = self._find_referenced_element(elem.ref_type)
+        # A ref can only point to a global element. Look there first, because a local element
+        # can have the same name (e.g. Controls and Other in 2.8.0) and even contain the ref,
+        # which would make the walk recurse forever.
+        instance = self.global_elements.get(ref_type_clean)
+        if instance is None:
+            instance = self._find_referenced_element(elem.ref_type)
 
         # Most refs carry no annotation of their own; their documentation is on the global
         # element they point to (e.g. <xs:element name="Story" type="xs:int"> documents

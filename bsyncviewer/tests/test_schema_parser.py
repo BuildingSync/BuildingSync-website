@@ -155,3 +155,22 @@ class TestSchemaParserRefDescriptions(SimpleTestCase):
 
     def test_ref_to_undocumented_element_stays_empty(self):
         self.assertEqual(self.descriptions["BuildingSync.Undocumented"], "")
+
+
+class TestSchemaParserRefToGlobalElement(SimpleTestCase):
+    """A ref points to the global element, even when a local element has the same name"""
+
+    def test_ref_ignores_local_element_with_same_name(self):
+        xsd = os.path.join(
+            os.path.dirname(__file__), "data", "test_ref_global_element.xsd"
+        )
+        rows = BuildingSyncSchemaProcessor(xmlschema.XMLSchema(xsd)).walk_root_element()
+        self.assertEqual(
+            [(r["path"], r["description"]) for r in rows],
+            [
+                ("BuildingSync.Controls", "Local controls."),
+                ("BuildingSync.Controls.LocalControl", ""),
+                ("BuildingSync.Controls.Controls", "Global controls."),
+                ("BuildingSync.Controls.Controls.GlobalControl", ""),
+            ],
+        )

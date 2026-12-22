@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:auc="http://buildingsync.net/schemas/bedes-auc/2019" targetNamespace="http://buildingsync.net/schemas/bedes-auc/2019" elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="BuildingSync">
+    <xs:complexType>
+      <xs:sequence>
+        <!-- local element with the same name as a global one, and which contains a ref to it -->
+        <xs:element name="Controls">
+          <xs:annotation>
+            <xs:documentation>Local controls.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="LocalControl" type="xs:string"/>
+              <xs:element ref="auc:Controls"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Controls">
+    <xs:annotation>
+      <xs:documentation>Global controls.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="GlobalControl" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
