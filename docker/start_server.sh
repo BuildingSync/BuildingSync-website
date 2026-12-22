@@ -13,8 +13,8 @@ echo "Waiting for postgres to start"
 # This is a no-op when that version already exists.
 # BEDES mappings are not loaded here because mapping CSVs contain database-specific IDs.
 # To generate mappings for this database and load them, run:
-# ./manage.py bedes --schema_version=2.7.0 --bedes_version=v2.5
-# ./manage.py bedes --schema_version=2.7.0 --bedes_version=v2.5 --save_to_db
+# ./manage.py bedes --schema_version=2.8.0 --bedes_version=v2.5
+# ./manage.py bedes --schema_version=2.8.0 --bedes_version=v2.5 --save_to_db
 ./manage.py reset_schema
 
 # Create the default user based on the env vars
