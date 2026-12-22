@@ -53,7 +53,7 @@ class Command(BaseCommand):
             os.makedirs(os.path.dirname(schema_file))
         copyfile(sf, schema_file)
         schema = Schema(
-            name="Version %s" % options["schema_version"],
+            name=options["schema_version"],
             version=options["schema_version"],
             schema_file="uploaded_schemas/BuildingSync_v%s.xsd"
             % options["schema_version"],
