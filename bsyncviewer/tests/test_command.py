@@ -26,6 +26,7 @@ class TestCommand(TestCase):
         # was a schema created?
         schemas = Schema.objects.all()
         self.assertGreater(schemas.count(), 0)
+        self.assertTrue(schemas.filter(name=DEFAULT_SCHEMA_VERSION).exists())
 
         # clean-up
         for schema in schemas:
